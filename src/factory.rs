@@ -88,6 +88,7 @@ use futures::{
     future::{BoxFuture, Shared},
     lock::Mutex,
 };
+use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, postgres::PgListener};
 
 /// A factory for creating PostgreSQL-backed task queues.
@@ -127,27 +128,89 @@ impl PostgresStorageFactory {
     /// A single PostgreSQL notification listener is shared by all backends
     /// created by this factory.
     pub fn new(pool: PgPool) -> Self {
+        Self::new_with_config(pool, FactoryConfig::default())
+    }
+
+    /// Creates a new factory whose shared notification listener uses `config`.
+    pub fn new_with_config(pool: PgPool, config: FactoryConfig) -> Self {
         let registry: Arc<Mutex<HashMap<String, Sender<PgTaskId>>>> =
             Arc::new(Mutex::new(HashMap::default()));
         let p = pool.clone();
         let instances = registry.clone();
         Self {
             pool,
-            drive: drive_listener(p, instances).boxed().shared(),
+            drive: drive_listener(p, instances, config.reconnect_delay)
+                .boxed()
+                .shared(),
             registry,
         }
     }
 }
 
-/// Delay before reconnecting the notification listener after it fails.
-const LISTENER_RECONNECT_DELAY: Duration = Duration::from_secs(1);
+/// Configuration for a [`PostgresStorageFactory`].
+///
+/// These settings apply to the notification listener shared by every backend
+/// the factory creates. Each backend's own settings come from the [`Config`]
+/// passed to [`BackendFactory::create_with_config`].
+///
+/// # Defaults
+///
+/// - `reconnect_delay`: `1` second
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FactoryConfig {
+    /// How long to wait before reconnecting the notification listener after
+    /// it fails.
+    #[serde(default = "default_reconnect_delay")]
+    pub reconnect_delay: Duration,
+}
+
+impl Default for FactoryConfig {
+    fn default() -> Self {
+        Self {
+            reconnect_delay: default_reconnect_delay(),
+        }
+    }
+}
+
+fn default_reconnect_delay() -> Duration {
+    Duration::from_secs(1)
+}
+
+impl FactoryConfig {
+    /// Sets how long to wait before reconnecting the notification listener
+    /// after it fails, for example while the database restarts.
+    ///
+    /// A shorter delay restores notifications sooner but retries more often
+    /// while the database is unreachable.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use apalis_postgres::factory::FactoryConfig;
+    /// use std::time::Duration;
+    ///
+    /// let config = FactoryConfig::default()
+    ///     .reconnect_delay(Duration::from_millis(500));
+    ///
+    /// assert_eq!(config.reconnect_delay, Duration::from_millis(500));
+    /// ```
+    #[must_use]
+    pub fn reconnect_delay(mut self, delay: Duration) -> Self {
+        self.reconnect_delay = delay;
+        self
+    }
+}
 
 /// Runs the shared notification listener, reconnecting after failures until the pool closes.
 ///
 /// Backends created by the factory are woken only by these notifications, so
 /// the listener must outlive transient connection errors such as a database
 /// restart.
-async fn drive_listener(pool: PgPool, instances: Arc<Mutex<HashMap<String, Sender<PgTaskId>>>>) {
+async fn drive_listener(
+    pool: PgPool,
+    instances: Arc<Mutex<HashMap<String, Sender<PgTaskId>>>>,
+    reconnect_delay: Duration,
+) {
     loop {
         match listen(&pool, &instances).await {
             Err(sqlx::Error::PoolClosed) => return,
@@ -156,7 +219,7 @@ async fn drive_listener(pool: PgPool, instances: Arc<Mutex<HashMap<String, Sende
             }
             Ok(never) => match never {},
         }
-        apalis_core::timer::sleep(LISTENER_RECONNECT_DELAY).await;
+        apalis_core::timer::sleep(reconnect_delay).await;
     }
 }
 
@@ -395,7 +458,10 @@ mod tests {
             .await
             .unwrap();
 
-        let mut factory = PostgresStorageFactory::new(pool);
+        let mut factory = PostgresStorageFactory::new_with_config(
+            pool,
+            FactoryConfig::default().reconnect_delay(Duration::from_millis(100)),
+        );
         let mut backend = factory
             .create_with_config(Config::default().queue("listener-disconnect"))
             .unwrap();
@@ -414,7 +480,7 @@ mod tests {
         let listener = wait_for_listener(&admin, None).await;
 
         // Take the database "offline" for the factory: kill its connections and fail reconnects
-        // until the listener's reconnect gives up.
+        // until the listener's reconnect gives up, then retries at least once more.
         offline.store(true, std::sync::atomic::Ordering::SeqCst);
         sqlx::query(
             "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = $1",

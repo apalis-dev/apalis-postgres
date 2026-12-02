@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 - *ci(deps)*: bump cargo-bins/cargo-binstall from 1.27.0 to 1.28.0 ([#139](https://github.com/apalis-dev/apalis-postgres/pull/139))
-- fix: reconnect the shared notification listener in `PostgresStorageFactory` instead of panicking with `Shared future polled again after completion` ([#135](https://github.com/apalis-dev/apalis-postgres/issues/135))
+- fix: reconnect the shared notification listener in `PostgresStorageFactory` instead of panicking with `Shared future polled again after completion`. The delay between attempts can be set with the new `FactoryConfig` ([#135](https://github.com/apalis-dev/apalis-postgres/issues/135))
 
 ## [1.2.0](https://github.com/apalis-dev/apalis-postgres/releases/tag/v1.2.0)
 
