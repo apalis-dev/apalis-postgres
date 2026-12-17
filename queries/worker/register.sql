@@ -9,4 +9,4 @@ SET
     layers = EXCLUDED.layers,
     last_seen = NOW()
 WHERE
-    pg_try_advisory_lock(hashtext(workers.id));
+    pg_try_advisory_lock(hashtext(workers.id)) AND workers.last_seen < NOW() - ($6 * INTERVAL '1 second');
