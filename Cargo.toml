@@ -7,7 +7,6 @@ repository = "https://github.com/apalis-dev/apalis-postgres"
 license-file = "LICENSE"
 description = "Background task processing for rust using apalis and postgres"
 readme = "README.md"
-homepage = "https://github.com/apalis-dev/apalis-postgres"
 documentation = "https://docs.rs/apalis-postgres"
 keywords = ["apalis", "postgres", "jobs", "queue", "worker"]
 categories = ["asynchronous", "database", "network-programming"]

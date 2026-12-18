@@ -3,7 +3,8 @@ WITH j AS (
         (value ->> 'task_id')::text AS task_id,
         (value ->> 'attempt')::integer AS attempt,
         value -> 'result' AS result,
-        value ->> 'status' AS status
+        value ->> 'status' AS status,
+        (value ->> 'retry_delay_seconds')::integer AS retry_delay_seconds
     FROM jsonb_array_elements($1::jsonb) AS value
 ),
 locked AS (
@@ -19,7 +20,14 @@ SET
     status = j.status,
     attempts = j.attempt,
     last_result = j.result,
-    done_at = NOW()
+    done_at = NOW(),
+    run_at = CASE
+        WHEN j.status = 'Failed'
+            AND j.attempt < jobs.max_attempts
+            AND j.retry_delay_seconds IS NOT NULL
+        THEN clock_timestamp() + make_interval(secs => j.retry_delay_seconds)
+        ELSE jobs.run_at
+    END
 FROM j
 INNER JOIN locked ON locked.id = j.task_id
 WHERE jobs.id = locked.id;
