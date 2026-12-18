@@ -40,7 +40,15 @@ impl Persistence for SqlxPersistence {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_secs();
-        register_worker(&mut *tx, queue, worker, &Timestamp(now), "PgStorage").await?;
+        register_worker(
+            &mut *tx,
+            queue,
+            worker,
+            &Timestamp(now),
+            "PgStorage",
+            self.config.orphaned_duration(),
+        )
+        .await?;
         tx.commit().await?;
         if count > 0 {
             tracing::debug!(
