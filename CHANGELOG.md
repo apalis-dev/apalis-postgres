@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0](https://github.com/apalis-dev/apalis-postgres/releases/tag/v1.3.0)
+
 - *ci(deps)*: bump cargo-bins/cargo-binstall from 1.29.0 to 1.30.0 ([#151](https://github.com/apalis-dev/apalis-postgres/pull/151))
 - *deps(deps)*: bump serde_json from 1.0.154 to 1.0.157 ([#149](https://github.com/apalis-dev/apalis-postgres/pull/149))
 - *deps(deps)*: bump serde from 1.0.229 to 1.0.230 ([#148](https://github.com/apalis-dev/apalis-postgres/pull/148))

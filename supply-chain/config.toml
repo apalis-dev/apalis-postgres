@@ -16,15 +16,15 @@ version = "0.2.22"
 criteria = "safe-to-deploy"
 
 [[exemptions.apalis]]
-version = "1.4.0"
+version = "1.5.0"
 criteria = "safe-to-run"
 
 [[exemptions.apalis-codec]]
-version = "1.4.0"
+version = "1.5.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.apalis-core]]
-version = "1.4.0"
+version = "1.5.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.apalis-postgres]]
@@ -32,7 +32,7 @@ version = "1.0.0-beta.3"
 criteria = "safe-to-deploy"
 
 [[exemptions.apalis-workflow]]
-version = "1.4.0"
+version = "1.5.0"
 criteria = "safe-to-run"
 
 [[exemptions.async-channel]]
@@ -56,7 +56,7 @@ version = "2.4.1"
 criteria = "safe-to-deploy"
 
 [[exemptions.async-io]]
-version = "2.6.0"
+version = "2.7.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.async-lock]]
@@ -92,7 +92,7 @@ version = "2.13.2"
 criteria = "safe-to-deploy"
 
 [[exemptions.block-buffer]]
-version = "0.12.2"
+version = "0.12.3"
 criteria = "safe-to-deploy"
 
 [[exemptions.blocking]]
@@ -112,7 +112,7 @@ version = "1.12.2"
 criteria = "safe-to-deploy"
 
 [[exemptions.cc]]
-version = "1.14.0"
+version = "1.15.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.cfg-if]]
@@ -416,7 +416,7 @@ version = "1.5.1"
 criteria = "safe-to-run"
 
 [[exemptions.libc]]
-version = "0.2.191"
+version = "0.2.192"
 criteria = "safe-to-deploy"
 
 [[exemptions.libredox]]
@@ -488,7 +488,7 @@ version = "1.21.4"
 criteria = "safe-to-deploy"
 
 [[exemptions.openssl]]
-version = "0.10.82"
+version = "0.10.83"
 criteria = "safe-to-deploy"
 
 [[exemptions.openssl-macros]]
@@ -500,7 +500,7 @@ version = "0.2.2"
 criteria = "safe-to-deploy"
 
 [[exemptions.openssl-sys]]
-version = "0.9.118"
+version = "0.9.119"
 criteria = "safe-to-deploy"
 
 [[exemptions.parking]]
@@ -672,7 +672,7 @@ version = "0.4.12"
 criteria = "safe-to-deploy"
 
 [[exemptions.smallvec]]
-version = "1.16.6"
+version = "1.16.7"
 criteria = "safe-to-deploy"
 
 [[exemptions.socket2]]
