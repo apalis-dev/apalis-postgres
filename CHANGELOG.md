@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- *deps(deps)*: bump tokio from 1.54.2 to 1.55.0 ([#155](https://github.com/apalis-dev/apalis-postgres/pull/155))
 ## [1.3.0](https://github.com/apalis-dev/apalis-postgres/releases/tag/v1.3.0)
 
 - *ci(deps)*: bump cargo-bins/cargo-binstall from 1.29.0 to 1.30.0 ([#151](https://github.com/apalis-dev/apalis-postgres/pull/151))
