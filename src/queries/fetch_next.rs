@@ -3,7 +3,7 @@ use sqlx::Executor;
 
 use crate::{PgTask, config::Config, error::Error};
 
-/// Fetch the next batch of tasks from the sqlite backend
+/// Fetch and fence the next batch of tasks from PostgreSQL
 pub async fn fetch_next<E>(
     conn: &mut E,
     config: &Config,
@@ -27,6 +27,11 @@ where
     .fetch_all(conn)
     .await?
     .into_iter()
-    .map(|r| r.try_into())
+    .map(|row| {
+        if row.claim_token.is_none() {
+            return Err(Error::MissingClaimToken);
+        }
+        row.try_into()
+    })
     .collect()
 }

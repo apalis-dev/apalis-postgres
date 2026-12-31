@@ -1,5 +1,6 @@
 use std::{collections::HashMap, str::FromStr};
 
+use apalis_core::backend::persistence::ClaimToken;
 use apalis_core::task::{
     builder::TaskBuilder,
     metadata::MetadataStore,
@@ -28,6 +29,7 @@ pub struct PgTaskRow {
     pub priority: Option<i32>,
     pub idempotency_key: Option<String>,
     pub metadata: Option<PgHstore>,
+    pub claim_token: Option<String>,
 }
 
 impl TryInto<PgTask<Vec<u8>>> for PgTaskRow {
@@ -90,6 +92,9 @@ impl TryInto<PgTask<Vec<u8>>> for PgTaskRow {
             task = task.idempotency_key(idempotency_key);
         }
 
+        if let Some(token) = self.claim_token {
+            task = task.data(ClaimToken(token));
+        }
         Ok(task.build())
     }
 }

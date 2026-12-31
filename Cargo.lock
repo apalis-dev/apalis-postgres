@@ -46,8 +46,7 @@ dependencies = [
 [[package]]
 name = "apalis-core"
 version = "1.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "02220ea78f2082ab7207762bf384c4ff2e0b2bf5468d4bf61d142e5923942e2a"
+source = "git+https://github.com/ElevenID/apalis.git?rev=bee547344b91926c82acdfde062a9a001ee27c35#bee547344b91926c82acdfde062a9a001ee27c35"
 dependencies = [
  "dashmap",
  "futures-channel",

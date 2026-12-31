@@ -1,17 +1,7 @@
-UPDATE
-    apalis.jobs
-SET
-    status = 'Running',
-    lock_at = now(),
-    lock_by = $2
-WHERE
-    (
-        status = 'Pending'
-        OR status = 'Queued'
-        OR (
-            status = 'Failed'
-            AND attempts < max_attempts
-        )
-    )
-    AND run_at < now()
-    AND id = ANY($1);
+UPDATE apalis.jobs AS jobs
+SET status = 'Running', lock_at = now()
+FROM jsonb_array_elements($1::jsonb) AS claim
+WHERE jobs.id = claim ->> 'task_id'
+    AND jobs.claim_token = claim ->> 'claim_token'
+    AND jobs.lock_by = $2
+    AND jobs.status = 'Queued';

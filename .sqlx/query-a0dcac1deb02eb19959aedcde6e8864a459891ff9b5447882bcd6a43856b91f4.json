@@ -161,6 +161,17 @@
             "name": "metadata"
           }
         }
+      },
+      {
+        "ordinal": 14,
+        "name": "claim_token",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "apalis.jobs",
+            "name": "claim_token"
+          }
+        }
       }
     ],
     "parameters": {
@@ -176,6 +187,7 @@
       false,
       false,
       false,
+      true,
       true,
       true,
       true,

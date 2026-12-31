@@ -1,7 +1,7 @@
 use futures::TryFutureExt;
 use sqlx::{Executor, postgres::types::PgInterval};
 
-use crate::error::Error;
+use crate::{error::Error, queries::ClaimedTask};
 
 /// Reenqueue jobs orphaned by a dead worker
 pub async fn reenqueue_orphaned<E>(conn: &mut E, queue: &str, dead_for: u64) -> Result<u64, Error>
@@ -39,16 +39,17 @@ pub async fn reenqueue_abandoned<E>(
     executor: &mut E,
     queue: &str,
     worker: &str,
-    task_ids: &[String],
+    claims: &[ClaimedTask],
 ) -> Result<u64, Error>
 where
     for<'e> &'e mut E: Executor<'e, Database = sqlx::Postgres>,
 {
+    let payload = serde_json::to_value(claims).map_err(Error::JsonError)?;
     let res = sqlx::query_file!(
         "queries/worker/reenqueue_abandoned.sql",
         queue,
         worker,
-        task_ids
+        payload
     )
     .execute(executor)
     .map_ok(|res| res.rows_affected())

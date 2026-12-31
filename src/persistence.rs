@@ -4,7 +4,7 @@ use std::{
 };
 
 use apalis_core::{
-    backend::persistence::{Persistence, TaskEvent},
+    backend::persistence::{ClaimToken, Persistence, TaskEvent},
     worker::context::WorkerContext,
 };
 use serde_json::Value;
@@ -15,7 +15,8 @@ use crate::{
     config::Config,
     error::Error,
     queries::{
-        self, fetch_next, keep_alive, reenqueue_abandoned, reenqueue_orphaned, register_worker,
+        self, ClaimedResult, ClaimedTask, fetch_next, keep_alive, reenqueue_abandoned,
+        reenqueue_orphaned, register_worker,
     },
     sink::push_tasks,
     timestamp::Timestamp,
@@ -87,55 +88,48 @@ impl Persistence for SqlxPersistence {
         worker: &WorkerContext,
     ) -> Result<(), Error> {
         let pool = &self.pool;
-        let mut lock_ids = messages
-            .iter()
-            .filter_map(|msg| {
-                if let TaskEvent::Lock { task_id, .. } = msg {
-                    Some(task_id.to_string())
-                } else {
-                    None
+        let mut locks = Vec::new();
+        let mut acknowledgements = Vec::new();
+        for event in messages {
+            match event {
+                TaskEvent::LockClaimed {
+                    task_id,
+                    claim_token,
+                } => locks.push(ClaimedTask {
+                    task_id,
+                    claim_token,
+                }),
+                TaskEvent::CompleteClaimed {
+                    result,
+                    claim_token,
+                } => acknowledgements.push(ClaimedResult {
+                    result,
+                    claim_token,
+                }),
+                TaskEvent::Lock { .. } | TaskEvent::Complete(_) => {
+                    return Err(Error::MissingClaimToken);
                 }
-            })
-            .collect::<Vec<_>>();
-
-        let ack_payloads = messages
-            .iter()
-            .filter_map(|msg| {
-                if let TaskEvent::Complete(payload) = msg {
-                    Some(payload)
-                } else {
-                    None
-                }
-            })
-            .collect::<Vec<_>>();
-
-        if lock_ids.is_empty() && ack_payloads.is_empty() {
+                _ => {}
+            }
+        }
+        if locks.is_empty() && acknowledgements.is_empty() {
             return Ok(());
         }
-
-        tracing::debug!(
-            "Processing {} messages ({} locks, {} acks)",
-            messages.len(),
-            lock_ids.len(),
-            ack_payloads.len()
-        );
-
-        let ack_ids: HashSet<String> = ack_payloads
+        let acknowledged: HashSet<_> = acknowledgements
             .iter()
-            .map(|s| s.task_id().to_string())
+            .map(|ack| ClaimedTask {
+                task_id: ack.result.task_id.clone(),
+                claim_token: ack.claim_token.clone(),
+            })
             .collect();
-
-        lock_ids.retain(|id| !ack_ids.contains(id));
-
+        locks.retain(|claim| !acknowledged.contains(claim));
         let mut tx = pool.begin().await?;
-
-        if !ack_payloads.is_empty() {
-            queries::handle_results(&mut *tx, &ack_payloads, worker.name()).await?;
+        if !acknowledgements.is_empty() {
+            queries::handle_results(&mut *tx, &acknowledgements, worker.name()).await?;
         }
-        if !lock_ids.is_empty() {
-            queries::lock_tasks(&mut *tx, &lock_ids, worker.name()).await?;
+        if !locks.is_empty() {
+            queries::lock_tasks(&mut *tx, &locks, worker.name()).await?;
         }
-
         tx.commit().await?;
         Ok(())
     }
@@ -148,18 +142,22 @@ impl Persistence for SqlxPersistence {
         let config = &self.config;
         let pool = &self.pool;
         let mut txn = pool.begin().await?;
-        let task_ids = tasks
+        let claims = tasks
             .iter()
-            .map(|t| t.task_id().unwrap().to_string())
-            .collect::<Vec<_>>();
+            .map(|task| {
+                Ok(ClaimedTask {
+                    task_id: task.task_id().ok_or(Error::MissingClaimToken)?.clone(),
+                    claim_token: task
+                        .ctx()
+                        .data()
+                        .get::<ClaimToken>()
+                        .ok_or(Error::MissingClaimToken)?
+                        .clone(),
+                })
+            })
+            .collect::<Result<Vec<_>, Error>>()?;
         let queue = config.queue.as_ref();
-        let count = reenqueue_abandoned(&mut *txn, queue, worker.name(), &task_ids).await?;
-        if count as usize != tasks.len() {
-            return Err(Error::ReenqueueMismatch {
-                queued: tasks.len(),
-                abandoned: count as usize,
-            });
-        }
+        let count = reenqueue_abandoned(&mut *txn, queue, worker.name(), &claims).await?;
         txn.commit().await?;
         Ok(count)
     }

@@ -17,7 +17,10 @@ where
             let task = sqlx::query_file_as!(PgTaskRow, "queries/task/find_by_id.sql", id)
                 .fetch_optional(&pool)
                 .await?
-                .map(|r: PgTaskRow| r.try_into())
+                .map(|mut r: PgTaskRow| {
+                    r.claim_token = None;
+                    r.try_into()
+                })
                 .transpose()?;
             Ok(task)
         }

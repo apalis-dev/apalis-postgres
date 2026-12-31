@@ -81,3 +81,8 @@ all-features = true
 
 [package.metadata.cargo-udeps.ignore]
 normal = ["document-features"]
+
+# Temporary while the additive core persistence events are under upstream review.
+# Remove this patch when the corresponding apalis-core release is available.
+[patch.crates-io]
+apalis-core = { git = "https://github.com/ElevenID/apalis.git", rev = "bee547344b91926c82acdfde062a9a001ee27c35" }

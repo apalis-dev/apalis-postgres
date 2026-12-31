@@ -23,6 +23,9 @@ pub enum Error {
     /// Error decoding the task status
     #[error("StatusError: {0}")]
     StatusError(StatusError),
+    /// A claimed task was returned without its fencing token.
+    #[error("Missing claim token")]
+    MissingClaimToken,
     /// Worker was removed in the database
     #[error("WorkerOutOfSync")]
     WorkerOutOfSync,

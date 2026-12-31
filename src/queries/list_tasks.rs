@@ -36,7 +36,10 @@ where
             .fetch_all(&pool)
             .await?
             .into_iter()
-            .map(|r| r.try_into())
+            .map(|mut r| {
+                r.claim_token = None;
+                r.try_into()
+            })
             .collect::<Result<Vec<_>, _>>()?;
             Ok(tasks)
         }
@@ -70,7 +73,10 @@ where
             .fetch_all(&pool)
             .await?
             .into_iter()
-            .map(|r| r.try_into())
+            .map(|mut r| {
+                r.claim_token = None;
+                r.try_into()
+            })
             .collect::<Result<Vec<_>, _>>()?;
             Ok(tasks)
         }
