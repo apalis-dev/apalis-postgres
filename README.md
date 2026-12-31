@@ -305,3 +305,16 @@ DROP EXTENSION pgcrypto;
 ## License
 
 Licensed under either of Apache License, Version 2.0 or MIT license at your option.
+
+### Claim fencing (development branch)
+
+The PostgreSQL backend assigns a fresh claim token on every fetch. Lock,
+completion and abandonment operations only affect rows with the matching task,
+worker and claim token. A stale operation returns zero affected rows. This does
+not make external handler side effects exactly-once; handlers must still be
+idempotent. Low-level query callers must pass `ClaimedTask` / `ClaimedResult`
+containing the `ClaimToken` from the fetched task, rather than looking up the
+current token by task ID. Stop all old workers before applying the claim-token
+schema migration and restart only upgraded workers; mixed old/new consumers
+are not supported. The migration makes previously in-flight jobs available
+again, so they may be delivered again.

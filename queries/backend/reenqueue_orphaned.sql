@@ -20,6 +20,7 @@ SET
     status = 'Pending',
     done_at = NULL,
     lock_by = NULL,
+    claim_token = NULL,
     lock_at = NULL,
     attempts = attempts + 1,
     last_result = '{"Err": "Re-enqueued due to worker heartbeat timeout."}'

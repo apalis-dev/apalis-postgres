@@ -1,4 +1,7 @@
-use apalis_core::{backend::TaskResult, task::status::Status};
+use apalis_core::{
+    backend::{TaskResult, persistence::ClaimToken},
+    task::status::Status,
+};
 use serde::Serialize;
 use sqlx::Executor;
 
@@ -34,10 +37,19 @@ fn retry_delay_seconds(error: &str) -> Option<i32> {
     Some(seconds as i32)
 }
 
-/// Ack multiple tasks, given a worker
+/// An acknowledgement for the specific claim that produced the result.
+#[derive(Debug, Clone)]
+pub struct ClaimedResult {
+    /// Execution result.
+    pub result: Payload,
+    /// Claim token captured at dispatch.
+    pub claim_token: ClaimToken,
+}
+
+/// Ack multiple tasks, given a worker and the claims that produced the results.
 pub async fn handle_results<E>(
     executor: &mut E,
-    results: &[&Payload],
+    results: &[ClaimedResult],
     worker_id: &str,
 ) -> Result<u64, Error>
 where
@@ -47,15 +59,18 @@ where
     struct Acknowledgement<'a> {
         #[serde(flatten)]
         payload: &'a Payload,
+        claim_token: &'a ClaimToken,
         retry_delay_seconds: Option<i32>,
     }
 
     let acknowledgements = results
         .iter()
-        .map(|payload| Acknowledgement {
-            payload,
-            retry_delay_seconds: if payload.status == Status::Failed {
-                payload
+        .map(|claimed| Acknowledgement {
+            payload: &claimed.result,
+            claim_token: &claimed.claim_token,
+            retry_delay_seconds: if claimed.result.status == Status::Failed {
+                claimed
+                    .result
                     .result
                     .as_ref()
                     .err()

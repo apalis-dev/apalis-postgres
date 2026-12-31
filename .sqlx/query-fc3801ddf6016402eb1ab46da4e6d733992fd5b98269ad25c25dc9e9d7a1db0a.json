@@ -91,6 +91,12 @@
           }
         },
         "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "claim_token",
+        "type_info": "Text",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -101,6 +107,7 @@
       ]
     },
     "nullable": [
+      null,
       null,
       null,
       null,
