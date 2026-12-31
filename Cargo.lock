@@ -46,7 +46,7 @@ dependencies = [
 [[package]]
 name = "apalis-core"
 version = "1.5.0"
-source = "git+https://github.com/ElevenID/apalis.git?rev=bee547344b91926c82acdfde062a9a001ee27c35#bee547344b91926c82acdfde062a9a001ee27c35"
+source = "git+https://github.com/ElevenID/apalis.git?rev=38ffda5253dba1383300c0cf47a14e2e50413393#38ffda5253dba1383300c0cf47a14e2e50413393"
 dependencies = [
  "dashmap",
  "futures-channel",
